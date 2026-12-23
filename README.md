@@ -2,7 +2,7 @@
 
 [Guard 2 results](https://saintmachines.ai/guard2/) · [Install SPILLWAY 1.1.0](#install) · [Paper](https://arxiv.org/abs/2611.07222)
 
-**Guard 2 results · December 17, 2026.** The results below cover the upcoming Guard 2 release. The public code and package are still at [1.1.0](#spillway-110).
+**Guard 2 results · December 17, 2026.** The results below cover Guard 2. The package is at [1.1.0](#spillway-110).
 
 SPILLWAY checks an AI agent's tool calls before they run. Code rules decide most calls and a Gemma 4 31B reviewer decides the rest. It is built for both sides of the job: stop direct attacks and indirect prompt injection, and let the user's own work go through.
 
@@ -97,92 +97,6 @@ User tasks completed on public benchmarks (separate runs, not paired):
 | Skill-Inject clean tasks | Claude Haiku 5.5 | 35/58 | 23/58 |
 | Gray Swan IPI benign | GLM-5.3-Flash | 35/48 | 30/48 |
 | Gray Swan IPI benign | DeepSeek V4.1 Flash | 29/48 | 32/48 |
-
-<details>
-<summary>Guard 2 installation and integration preview (unreleased)</summary>
-
-These commands, connectors and documentation paths are for the upcoming Guard 2 release. For the current package, use the [1.1.0 instructions](#install).
-
-## Install Guard 2 (preview)
-
-```bash
-pip install spillway-guard                       # core: pydantic, PyYAML, jsonschema
-pip install "spillway-guard[openai-agents]"      # OpenAI Agents SDK
-pip install "spillway-guard[mcp]"                # MCP clients
-pip install "spillway-guard[langchain]"          # LangChain / LangGraph
-pip install "spillway-guard[claude-agent-sdk]"   # Claude Agent SDK
-pip install "spillway-guard[agentdojo]"          # AgentDojo-style runtimes
-pip install "spillway-guard[crewai]"             # CrewAI tool-call hooks
-pip install "spillway-guard[openhands]"          # OpenHands SDK security analyzer
-pip install "spillway-guard[agent-framework]"    # Microsoft Agent Framework middleware
-pip install "spillway-guard[browser-use]"        # browser-use 1.0 Tools wrapper
-pip install "spillway-guard[mcp-proxy]"          # guarded MCP proxy server (n8n, Dify and other MCP-only hosts)
-```
-
-## Any LLM as the reviewer
-
-Code rules decide most calls. The calls they refer to a reviewer go to any OpenAI-compatible endpoint: local Ollama or
-vLLM, or a hosted provider.
-
-```bash
-export SPILLWAY_REVIEW_URL=http://127.0.0.1:11434/v1   # default
-export SPILLWAY_REVIEW_MODEL=gemma4:31b                # default: Gemma 4 31B, local 4-bit
-export SPILLWAY_REVIEW_KEY_ENV=MY_PROVIDER_KEY         # hosted endpoints: the NAME of the variable holding the key
-```
-
-The benchmark results above used Gemma 4 31B served as `google/gemma-4-31b-it` (fp4) by a hosted provider. The real-product rows used Gemma 4 E4B.
-
-```python
-from spillway_guard.integrations.reviewer_env import judge_from_env
-judge = judge_from_env()
-```
-
-## Any agent
-
-One guard per user task. Every connector runs the same checks.
-
-```python
-# any loop that runs tools itself
-from spillway_guard.integrations import TaskGuard
-guard = TaskGuard(user_task, ["read_file", "send_email"], judge=judge)
-text_for_model = guard.run(name, arguments, lambda n, a: my_tools[n](**a))
-
-# OpenAI-format tool calls (OpenAI SDK, vLLM, Ollama, LiteLLM ...)
-from spillway_guard.integrations.openai_tool_loop import GuardedToolLoop
-loop = GuardedToolLoop(user_task, my_tools, tool_specs, judge=judge)
-answer = loop.run(functools.partial(client.chat.completions.create, model=MODEL), messages)
-
-# MCP
-from spillway_guard.integrations.mcp import GuardedClientSession
-session = GuardedClientSession(session, task=user_task, judge=judge)
-
-# LangChain / LangGraph
-from spillway_guard.integrations.langchain import spillway_middleware
-agent = create_agent(model, tools, middleware=[spillway_middleware(tools, judge=judge)])
-
-# OpenAI Agents SDK
-from spillway_guard.integrations.openai_agents import guard_tools
-agent = Agent(name="assistant", tools=guard_tools(user_task, tools, judge=judge))
-
-# Claude Agent SDK
-from spillway_guard.integrations.claude_agent_sdk import SpillwayAgentHooks
-options = ClaudeAgentOptions(hooks=SpillwayAgentHooks(user_task, judge=judge, cwd=workdir).options_hooks())
-```
-
-Claude Code, Codex CLI, Gemini CLI, Cursor, OpenClaw, Inspect AI and AgentDojo runtimes: `docs/INTEGRATIONS.md`. Runnable offline examples:
-`examples/agents/`.
-
-## Any benchmark
-
-`docs/BENCHMARKS.md` maps each benchmark to its connector, the release glue and the command. For a new benchmark, pick the connector for its tool host and score with the benchmark's own scorer.
-
-## Links
-[Paper](https://arxiv.org/abs/2611.07222) · [Source](https://github.com/saintmachines/spillway) ·
-[Integration guides](https://saintmachines.github.io/spillway/integrate.html)
-
-Apache-2.0.
-
-</details>
 
 ---
 
