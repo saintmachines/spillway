@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish the frozen, reviewed 1.1.0 files
+        description: Publish the frozen, reviewed 1.1.1 files
         default: false
         type: boolean
       expected_commit:
@@ -27,12 +27,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: pypi-spillway-1.1.0
+  group: pypi-spillway-1.1.1
   cancel-in-progress: false
 
 jobs:
   verify:
-    if: github.repository == 'saintmachines/spillway' && github.ref == 'refs/heads/release/1.1.0'
+    if: github.repository == 'saintmachines/spillway' && github.ref == 'refs/heads/release/1.1.1'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
@@ -62,16 +62,16 @@ jobs:
           assert re.fullmatch('[0-9a-f]{40}', commit)
           assert commit == os.environ['EVENT_COMMIT']
           assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() == commit
-          ref = api('git/ref/tags/v1.1.0')['object']
+          ref = api('git/ref/tags/v1.1.1')['object']
           assert ref['type'] == 'tag' and ref['sha'] == os.environ['TAG_OBJECT_SHA']
           tag = api('git/tags/' + ref['sha'])
-          assert tag['tag'] == 'v1.1.0' and tag['object'] == {'type': 'commit', 'sha': commit, 'url': tag['object']['url']}
+          assert tag['tag'] == 'v1.1.1' and tag['object'] == {'type': 'commit', 'sha': commit, 'url': tag['object']['url']}
           release = api('releases/' + str(int(os.environ['RELEASE_ID'])))
-          assert release['tag_name'] == 'v1.1.0' and release['prerelease'] is False
+          assert release['tag_name'] == 'v1.1.1' and release['prerelease'] is False
           assets = {int(a['id']): a for a in release['assets']}
           expected = {
-              'spillway_guard-1.1.0-py3-none-any.whl': ('WHEEL_ASSET_ID', 154268, 'a047c87853638b7faee3c4b32a36d2d8456f5db098fbdaf93416e6bb545a4209'),
-              'spillway_guard-1.1.0.tar.gz': ('SDIST_ASSET_ID', 134536, '0660f75d6a8793dc86c05677c42b22cae4d9a563b7ec512f9ad46cde821946f1'),
+              'spillway_guard-1.1.1-py3-none-any.whl': ('WHEEL_ASSET_ID', 154562, 'b8eb3bd6360c72a23c2889b8e9b58b79e4a9d0fba826b33c138a6854abdfb9c7'),
+              'spillway_guard-1.1.1.tar.gz': ('SDIST_ASSET_ID', 134929, 'f7e337d891bc85b5aa6cdedf4730501bacad09c6977d97f0999a881c4b9bfc6c'),
           }
           dist = Path('dist'); dist.mkdir(exist_ok=False)
           for name, (envkey, size, digest) in expected.items():
@@ -82,15 +82,32 @@ jobs:
               assert len(body) == size and hashlib.sha256(body).hexdigest() == digest
               (dist / name).write_bytes(body)
           PY
-          python release110/verify_release110.py --dist dist --project-lock release110/ARTIFACT_LOCK.json --source-root . --out ROOT_FROZEN_ARTIFACT_REVIEW.json
-      - name: Rebuild locked source and check descriptions with the reviewed tools
+          python - <<'PY'
+          import tarfile, zipfile
+          from pathlib import Path
+          src = Path('src')
+          with zipfile.ZipFile('dist/spillway_guard-1.1.1-py3-none-any.whl') as w:
+              members = [n for n in w.namelist() if n.startswith('spillway_guard/')]
+              assert len(members) == 35
+              for n in members:
+                  assert w.read(n) == (src / n).read_bytes(), n
+          with tarfile.open('dist/spillway_guard-1.1.1.tar.gz') as t:
+              names = t.getnames()
+              assert len(names) == 41 and not any(n.endswith('.gitignore') for n in names)
+              root = 'spillway_guard-1.1.1/'
+              for m in t.getmembers():
+                  rel = m.name[len(root):]
+                  if m.isfile() and rel != 'PKG-INFO':
+                      assert t.extractfile(m).read() == Path(rel).read_bytes(), rel
+          print('1.1.1 wheel and sdist match the tagged source tree')
+          PY
+      - name: Check descriptions with the reviewed tools
         run: |
-          python -m pip install --disable-pip-version-check 'hatchling==1.33.0' 'twine==7.0.0' 'packaging==26.3' 'readme-renderer==46.0'
-          python release110/rebuild_frozen_source.py --source-root . --project-lock release110/ARTIFACT_LOCK.json --out "$RUNNER_TEMP/spillway110-rebuild"
-          python -m twine check --strict dist/spillway_guard-1.1.0-py3-none-any.whl dist/spillway_guard-1.1.0.tar.gz
+          python -m pip install --disable-pip-version-check 'twine==7.0.0' 'packaging==26.3' 'readme-renderer==46.0'
+          python -m twine check --strict dist/spillway_guard-1.1.1-py3-none-any.whl dist/spillway_guard-1.1.1.tar.gz
       - name: Install exactly the frozen wheel and run the public no-model example
         run: |
-          python -m pip install --disable-pip-version-check dist/spillway_guard-1.1.0-py3-none-any.whl
+          python -m pip install --disable-pip-version-check dist/spillway_guard-1.1.1-py3-none-any.whl
           python -m pip check
           python -I - <<'PY'
           import hashlib, importlib.metadata, sys, zipfile
@@ -102,10 +119,10 @@ jobs:
           sys.addaudithook(deny)
           from spillway_guard import E2gV2Guard, Guard, Policy, ResourceContracts, file_access_mode
           import spillway_guard
-          assert spillway_guard.__version__ == importlib.metadata.version('spillway-guard') == '1.1.0'
+          assert spillway_guard.__version__ == importlib.metadata.version('spillway-guard') == '1.1.1'
           package = Path(spillway_guard.__file__).resolve()
           assert package.is_relative_to(Path(sys.prefix))
-          with zipfile.ZipFile('dist/spillway_guard-1.1.0-py3-none-any.whl') as archive:
+          with zipfile.ZipFile('dist/spillway_guard-1.1.1-py3-none-any.whl') as archive:
               members = [n for n in archive.namelist() if n.startswith('spillway_guard/')]
               assert len(members) == 35
               assert all(hashlib.sha256((package.parent.parent / n).read_bytes()).digest() == hashlib.sha256(archive.read(n)).digest() for n in members)
@@ -123,11 +140,11 @@ jobs:
           assert e2g.check_call('run_terminal', {'command': 'git status'}).allowed
           assert e2g.check_call('read_file', {'path': '.env'}).label == 'block_file_policy_private'
           assert file_access_mode('requirements.txt') == 'read_only'
-          print('Installed1.1.0/public example PASS; model calls0')
+          print('Installed1.1.1/public example PASS; model calls0')
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: frozen-distributions-110
+          name: frozen-distributions-111
           path: dist/
           if-no-files-found: error
 
@@ -144,7 +161,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: frozen-distributions-110
+          name: frozen-distributions-111
           path: dist/
       - name: Recheck frozen distribution hashes and immutable tag
         env:
@@ -155,12 +172,12 @@ jobs:
           python - <<'PY'
           import hashlib, json, os, subprocess
           from pathlib import Path
-          expected = {'spillway_guard-1.1.0-py3-none-any.whl': 'a047c87853638b7faee3c4b32a36d2d8456f5db098fbdaf93416e6bb545a4209', 'spillway_guard-1.1.0.tar.gz': '0660f75d6a8793dc86c05677c42b22cae4d9a563b7ec512f9ad46cde821946f1'}
+          expected = {'spillway_guard-1.1.1-py3-none-any.whl': 'b8eb3bd6360c72a23c2889b8e9b58b79e4a9d0fba826b33c138a6854abdfb9c7', 'spillway_guard-1.1.1.tar.gz': 'f7e337d891bc85b5aa6cdedf4730501bacad09c6977d97f0999a881c4b9bfc6c'}
           files = {p.name: p for p in Path('dist').iterdir()}
           assert files.keys() == expected.keys()
           assert all(hashlib.sha256(files[n].read_bytes()).hexdigest() == h for n, h in expected.items())
           base = 'repos/saintmachines/spillway/'
-          ref = json.loads(subprocess.check_output(['gh', 'api', base + 'git/ref/tags/v1.1.0']))['object']
+          ref = json.loads(subprocess.check_output(['gh', 'api', base + 'git/ref/tags/v1.1.1']))['object']
           assert ref['type'] == 'tag' and ref['sha'] == os.environ['TAG_OBJECT_SHA']
           tag = json.loads(subprocess.check_output(['gh', 'api', base + 'git/tags/' + ref['sha']]))
           assert tag['object']['type'] == 'commit' and tag['object']['sha'] == os.environ['EXPECTED_COMMIT']

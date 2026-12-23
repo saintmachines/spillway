@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- Fixed excessive processing time in dependency manifest checks on some shell commands and in checks on strings inside JSON tool results. In 1.1.0 either issue can stall a host application while a guard check is in progress.
+- Applications pinned to 1.1.0 should update their dependency and lock file, then restart workers. The public API and dependencies are unchanged.
+
 ## 1.1.0
 
 - The opt-in `E2gV2Guard` also checks selected terminal effects before dispatch. It checks provenance for requests to lower runtime protections, delegate work to another agent, or edit a dependency declaration. Applications continue to own execution permissions.

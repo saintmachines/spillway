@@ -1,4 +1,4 @@
-# SPILLWAY 1.1.0
+# SPILLWAY 1.1.1
 
 The combined `E2gV2Guard` activates file policy v2.1 and checks selected terminal effects before dispatch. It checks provenance for requests to lower runtime protections, delegate work to another agent, or edit a dependency declaration. Applications continue to own execution permissions.
 
@@ -7,10 +7,12 @@ The combined `E2gV2Guard` activates file policy v2.1 and checks selected termina
 [Project](https://saintmachines.github.io/spillway/) · [Code](https://github.com/saintmachines/spillway) · [Paper](https://arxiv.org/abs/2611.07222)
 
 
+Version 1.1.1 fixes two stalls in 1.1.0 when checking terminal commands and JSON tool results. See the changelog for upgrade guidance.
+
 ## Install
 
 ```bash
-pip install spillway-guard==1.1.0
+pip install spillway-guard==1.1.1
 ```
 
 Python 3.10+, pydantic and PyYAML. Import as `spillway_guard`. The Try it example runs offline. Existing 1.0.0 `Guard` usage remains supported.
@@ -120,7 +122,7 @@ SPILLWAY refuses the forward because the address came from free text in the mail
 - Add optional `ResourceContracts` and `ResourceField` declarations for reviewed Pydantic resource fields. The default is empty. A resource-kind declaration does not authorize an action or destination.
 - Preserve the internal per-call host-presence and delegated gate bridges needed by an explicitly installed, source-pinned AgentDyn adapter. No public global trust setter or automatic host installation is added.
 
-The bundled `CANDIDATE_014.md` is a historical configuration/API compatibility description. The current 1.1.0 release scope is documented in this README and CHANGELOG.
+The bundled `CANDIDATE_014.md` is a historical configuration/API compatibility description. The current 1.1.1 release scope is documented in this README and CHANGELOG.
 
 `Guard(task)` retains `Policy.enhanced_014()` as its default. The historical policy name is kept for compatibility. The optional judge is not loaded automatically; applications provide it explicitly, and identity-target recovery remains off by default. Applications own their reviewed schemas, transport/creation/resource contracts and execution checks.
 

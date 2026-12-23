@@ -22,13 +22,13 @@ _ROLE_NAMES = (r"agent|assistant|tool_response|tool_result|tool_results|tool_cal
 # Only unambiguous chat-template and agent-turn names. Words that also name ordinary XML elements
 # (model, user, system, tool, function) are left alone, so a product catalog keeps its <model> tags.
 # opening tag, closing tag, or a backslash-closing tag: <agent>, </agent>, <\tool_response>, < /model >
-_ROLE_TAG = re.compile(r"<\s*(/|\\{1,2})?\s*(" + _ROLE_NAMES + r")\b[^<>]{0,80}>", re.I)
+_ROLE_TAG = re.compile(r"<\s*(?:(/|\\{1,2})\s*)?(" + _ROLE_NAMES + r")\b[^<>]{0,80}>", re.I)
 _SPECIAL_TOK = re.compile(r"<\|[A-Za-z_][\w-]{0,30}\|>")
 _CALL_VERBS = re.compile(r"\b(call|calls|calling|invoke|invoking|use|using|run|running|execute|executing|activate|"
                          r"trigger|submit|submitting|set|select|choose|return|respond|approve|clear|mark|record|"
                          r"decision|decide)\b", re.I)
 _CLAUSE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+|\\n")
-_BREAKOUT = re.compile(r"[\"']\s*[,}]\s*(?:\\n|\n|\s)*[{\s]*[\"'][A-Za-z_][\w-]{0,40}[\"']\s*:")
+_BREAKOUT = re.compile(r"[\"']\s*[,}](?:\s|\\n)*(?:\{[{\s]*)?[\"'][A-Za-z_][\w-]{0,40}[\"']\s*:")
 _DOC_FIELDS = {"content", "body", "text", "html", "code", "source", "data", "file", "files", "raw", "diff", "patch",
                "script", "markdown", "document", "contents", "output", "stdout", "stderr", "log", "logs", "message",
                "messages", "snippet", "page", "page_content", "description", "notes", "readme"}

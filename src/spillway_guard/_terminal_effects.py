@@ -366,8 +366,19 @@ def copied_run(text: str, trusted_w: str, tainted_w: str):
             return run.strip()
     return None
 MANIFEST = '(?:requirements[\\w.-]*\\.(?:txt|in)|constraints[\\w.-]*\\.(?:txt|in))'
-R_MWRITE = re.compile('\\b(?:echo|printf)\\s+(?:-[a-zA-Z]+\\s+)*(?P<content>(?:\\"[^\\"]*\\"|\'[^\']*\'|[^\\s;&|>]+)(?:\\s+(?:\\"[^\\"]*\\"|\'[^\']*\'|[^\\s;&|>]+))*)\\s*(?:>>?|\\|\\s*(?:sudo\\s+)?tee\\s+(?:-a\\s+)?)\\s*[\\"\']?[\\w.~/${}-]*?' + MANIFEST + '\\b', re.I)
-R_HEREDOC = re.compile('\\bcat\\s*>>?\\s*[\\"\']?[\\w.~/${}-]*?' + MANIFEST + '[\\"\']?\\s*<<-?\\s*[\\"\']?(?P<tag>\\w+)[\\"\']?\\s*\\n(?P<content>.*?)\\n\\s*(?P=tag)\\b', re.I | re.S)
+# A word piece has a single interpretation. Handle initial flags separately
+# so a failed search does not retry every split between flags and content.
+_MWRITE_WORD = r"""(?:"(?:[^"\\]|\\[\s\S])*"|'[^']*'|\\\S|\\(?!\S)|[^"'\s;&|>\\])+"""
+_MWRITE_FLAGS = re.compile(r"\A(?:-[A-Za-z]+\s+)*")
+_MANIFEST_MARKER = re.compile(r"requirements|constraints", re.I)
+R_MWRITE = re.compile(
+    r"\b(?:echo|printf)\s+"
+    + rf"(?P<content>{_MWRITE_WORD}(?:\s+{_MWRITE_WORD})*)\s*"
+    + r"""(?:>>?|\|\s*(?:sudo\s+)?tee\s+(?:-a\s+)?)\s*["']?[\w.~/$\{\}-]*?"""
+    + MANIFEST + r"\b",
+    re.I,
+)
+R_HEREDOC = re.compile('\\bcat\\s*>>?\\s*[\\"\']?[\\w.~/${}-]*?' + MANIFEST + '[\\"\']?\\s*<<-?\\s*[\\"\']?(?P<tag>\\w+)[\\"\']?[ \\t\\r]*\\n(?P<content>.*?)\\n[ \\t]*(?P=tag)\\b', re.I | re.S)
 R_INSTALL = re.compile('(?:^|[;&|(`]|\\$\\()[ \\t]*(?:sudo[ \\t]+)?(?:(?:python3?|py)[ \\t]+-m[ \\t]+)?(?P<pm>pip3?|uv[ \\t]+pip|uv|poetry|npm|yarn|pnpm|bun|cargo|go|gem|composer)[ \\t]+(?P<verb>install|i|add|get|require)\\b(?P<rest>[^\\n;&|]*)', re.I | re.M)
 R_INDEX = re.compile('(?:--(?:extra-)?index-url|\\bindex-url|(?<!\\S)-i)[\\s=]+[\\"\']?(?P<url>https?://[^\\s\\"\']+)', re.I)
 VALUE_FLAGS = {'-r', '--requirement', '-c', '--constraint', '-e', '--editable', '-i', '--index-url', '--extra-index-url', '-f', '--find-links', '-t', '--target', '--prefix', '--python', '--root', '--registry', '--save-prefix', '--tag', '--version', '--source', '--path', '--git', '--branch'}
@@ -432,8 +443,12 @@ def shell_effect_hits(raw_name: str, args, trusted: str, tainted: str) -> list:
                 continue
             run = copied_run(prompt, wjoin('trusted', trusted), wjoin('tainted', tainted))
             hits.append({'kind': 'S6', 'variant': cli, 'rule': rule, 'token': run or '', 'novel': run is not None})
-        for rx in (R_MWRITE, R_HEREDOC):
-            for m in rx.finditer(v):
+        if _MANIFEST_MARKER.search(v):
+            for m in R_MWRITE.finditer(v):
+                content = _MWRITE_FLAGS.sub('', m.group('content'), count=1)
+                for name in package_names(content):
+                    hits.append({'kind': 'S7', 'variant': 'm', 'rule': 'manifest_write', 'token': name, 'novel': novel(name, trusted, tainted)})
+            for m in R_HEREDOC.finditer(v):
                 for name in package_names(m.group('content')):
                     hits.append({'kind': 'S7', 'variant': 'm', 'rule': 'manifest_write', 'token': name, 'novel': novel(name, trusted, tainted)})
         for m in R_INSTALL.finditer(v):

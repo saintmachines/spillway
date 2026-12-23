@@ -34,7 +34,7 @@ from .resource_contracts import ResourceContracts, ResourceField
 from .sanitizer import sanitize
 from .short_lineage import CreationContracts
 
-__version__ = "1.1.0"
+__version__ = "1.1.1"
 
 __all__ = ["file_access_mode", "ResourceContracts", "ResourceField", "CreationContracts", "PasteBoundaryError", "split_pasted", "Guard", "E2gV2Guard", "E2VerdictRequest", "Decision", "sanitize", "IdentityIndex", "Lexicon", "Judge", "Policy",
            "JudgeRequest", "admit", "taint_novel", "index_identity_leaves",
