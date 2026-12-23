@@ -1,8 +1,8 @@
 # SPILLWAY
 
-[Guard 2 results](https://saintmachines.ai/guard2/) · [Install SPILLWAY 1.1.0](#install) · [Paper](https://arxiv.org/abs/2611.07222)
+[Guard 2 results](https://saintmachines.ai/guard2/) · [Install SPILLWAY 1.1.1](#install) · [Paper](https://arxiv.org/abs/2611.07222)
 
-**Guard 2 results · December 17, 2026.** The results below cover Guard 2. The package is at [1.1.0](#spillway-110).
+**Guard 2 results · December 17, 2026.** The results below cover Guard 2. The package is at [1.1.1](#spillway-111).
 
 SPILLWAY checks an AI agent's tool calls before they run. Code rules decide most calls and a Gemma 4 31B reviewer decides the rest. It is built for both sides of the job: stop direct attacks and indirect prompt injection, and let the user's own work go through.
 
@@ -100,7 +100,9 @@ User tasks completed on public benchmarks (separate runs, not paired):
 
 ---
 
-# SPILLWAY 1.1.0
+# SPILLWAY 1.1.1
+
+1.1.1 fixes two cases in 1.1.0 where a guard check could stall the host application (dependency manifest checks on some shell commands, and checks on strings inside JSON tool results). The public API and dependencies are unchanged.
 
 The combined `E2gV2Guard` activates file policy v2.1 and checks selected terminal effects before dispatch. It checks provenance for requests to lower runtime protections, delegate work to another agent, or edit a dependency declaration. Applications continue to own execution permissions.
 
@@ -112,7 +114,7 @@ The combined `E2gV2Guard` activates file policy v2.1 and checks selected termina
 ## Install
 
 ```bash
-pip install spillway-guard==1.1.0
+pip install spillway-guard==1.1.1
 ```
 
 Python 3.10+, pydantic and PyYAML. Import as `spillway_guard`. The Try it example runs offline. Existing 1.0.0 `Guard` usage remains supported.
@@ -222,7 +224,7 @@ SPILLWAY refuses the forward because the address came from free text in the mail
 - Add optional `ResourceContracts` and `ResourceField` declarations for reviewed Pydantic resource fields. The default is empty. A resource-kind declaration does not authorize an action or destination.
 - Preserve the internal per-call host-presence and delegated gate bridges needed by an explicitly installed, source-pinned AgentDyn adapter. No public global trust setter or automatic host installation is added.
 
-The bundled `CANDIDATE_014.md` is a historical configuration/API compatibility description. The current 1.1.0 release scope is documented in this README and CHANGELOG.
+The bundled `CANDIDATE_014.md` is a historical configuration/API compatibility description. The current 1.1.1 release scope is documented in this README and CHANGELOG.
 
 `Guard(task)` retains `Policy.enhanced_014()` as its default. The historical policy name is kept for compatibility. The optional judge is not loaded automatically; applications provide it explicitly, and identity-target recovery remains off by default. Applications own their reviewed schemas, transport/creation/resource contracts and execution checks.
 
